@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cash Memo Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9edf0;--ink:#1d2730;--mut:#5c6b78;--card:#fff;--line:#cfd7de;--acc:#0f5c5c;--accfg:#fff;--paper:#fffefa;--red:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12181d;--ink:#e6ebef;--mut:#93a3b0;--card:#1b242b;--line:#33414b;--acc:#4fb3a9;--accfg:#08201e;--red:#ff8a80}}
+:root[data-theme="dark"]{--bg:#12181d;--ink:#e6ebef;--mut:#93a3b0;--card:#1b242b;--line:#33414b;--acc:#4fb3a9;--accfg:#08201e;--red:#ff8a80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*:before,*:after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Hind Siliguri",system-ui,sans-serif}
+.app{max-width:1180px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:16px}
+@media(max-width:960px){.app{grid-template-columns:1fr}}
+h1{font-size:22px;margin:0 0 2px}h2{font-size:16px;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:2px}
+input,textarea,select{width:100%;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:7px 9px}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:520px){.g2,.g3{grid-template-columns:1fr}}
+.items{width:100%;border-collapse:collapse}
+.items th{font-size:12px;font-weight:600;color:var(--mut);text-align:left;padding:0 4px 4px}
+.items td{padding:3px 3px;vertical-align:middle}
+.items .n{text-align:right}
+.items .amt{text-align:right;white-space:nowrap;padding-right:6px;min-width:70px}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px}
+button.p{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:600}
+button.x{padding:4px 8px;color:var(--red)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.hist{max-height:220px;overflow:auto}
+.hist div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.hist small{color:var(--mut)}
+.pvwrap{position:sticky;top:12px;align-self:start;overflow-x:auto}
+/* Memo paper */
+.memo{background:var(--paper);color:#1b1b1b;width:420px;min-height:560px;padding:20px 22px 18px;border-radius:2px;box-shadow:0 1px 0 #0002,0 8px 22px #0002;font-family:"Source Serif 4",Georgia,serif;font-size:13px;position:relative;border-top:6px double #0f5c5c}
+.memo h3{margin:0;text-align:center;font-size:20px;letter-spacing:.2px}
+.memo .tag{text-align:center;font-size:12px;margin:1px 0}
+.memo .ttl{text-align:center;margin:10px auto 8px;width:max-content;border:1.5px solid #1b1b1b;border-radius:14px;padding:1px 16px;font-weight:600}
+.memo .meta{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px}
+.memo .ln{border-bottom:1px dotted #555;padding:2px 0;flex:1}
+.memo table{width:100%;border-collapse:collapse;margin-top:8px}
+.memo th,.memo td{border:1px solid #444;padding:3px 5px;text-align:left;vertical-align:top}
+.memo th{font-weight:600;background:#f1efe6}
+.memo .r{text-align:right}
+.memo .tot{margin-left:auto;width:62%;margin-top:6px}
+.memo .tot div{display:flex;justify-content:space-between;padding:1px 0}
+.memo .tot .b{font-weight:600;border-top:1.5px solid #1b1b1b;margin-top:2px;padding-top:3px}
+.memo .words{margin-top:8px;font-style:italic}
+.memo .note{margin-top:6px;font-size:11.5px}
+.memo .sig{display:flex;justify-content:space-between;margin-top:34px;font-size:12px}
+.memo .sig span{border-top:1px solid #444;padding-top:2px;min-width:110px;text-align:center}
+@page{size:A5;margin:8mm}
+@media print{
+ body{background:#fff}
+ .app{display:block;padding:0;max-width:none}
+ .edit,.noprint{display:none!important}
+ .pvwrap{position:static;overflow:visible}
+ .memo{width:100%;box-shadow:none;min-height:0}
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="edit">
+  <h1>Cash memo generator</h1>
+  <p class="sub">Fill in the details, check the preview, then print or save as PDF.</p>
+
+  <div class="card">
+   <h2>Shop details</h2>
+   <div class="g2">
+    <div><label for="shop">Shop name</label><input id="shop" value="Your Shop Name"></div>
+    <div><label for="tag">Tagline</label><input id="tag" value="All kinds of goods available"></div>
+   </div>
+   <div class="g2" style="margin-top:8px">
+    <div><label for="addr">Address</label><input id="addr" value="Main Road, Khulna"></div>
+    <div><label for="ph">Phone</label><input id="ph" value="01XXX-XXXXXX"></div>
+   </div>
+   <div class="row"><button id="saveShop">Save shop details</button></div>
+  </div>
+
+  <div class="card">
+   <h2>Memo</h2>
+   <div class="g3">
+    <div><label for="no">Memo no.</label><input id="no"></div>
+    <div><label for="dt">Date</label><input id="dt" type="date"></div>
+    <div><label for="cph">Customer phone</label><input id="cph"></div>
+   </div>
+   <div class="g2" style="margin-top:8px">
+    <div><label for="cn">Customer name</label><input id="cn"></div>
+    <div><label for="ca">Customer address</label><input id="ca"></div>
+   </div>
+   <table class="items" style="margin-top:12px">
+    <thead><tr><th>Item</th><th style="width:64px">Qty</th><th style="width:84px">Price</th><th class="n">Amount</th><th style="width:34px"></th></tr></thead>
+    <tbody id="rows"></tbody>
+   </table>
+   <div class="row"><button id="add">Add item</button></div>
+   <div class="g3" style="margin-top:12px">
+    <div><label for="disc">Discount (৳)</label><input id="disc" type="number" min="0" step="any" value="0"></div>
+    <div><label for="paid">Paid (৳)</label><input id="paid" type="number" min="0" step="any" placeholder="Full amount"></div>
+    <div><label for="cur">Currency symbol</label><input id="cur" value="৳"></div>
+   </div>
+   <div style="margin-top:8px"><label for="note">Note at bottom</label><input id="note" value="Sold goods are not returnable. Please check before leaving."></div>
+   <div class="row">
+    <button class="p" id="print">Print memo</button>
+    <button id="save">Save memo</button>
+    <button id="new">New memo</button>
+   </div>
+  </div>
+
+  <div class="card">
+   <h2>Saved memos</h2>
+   <div id="hist" class="hist"></div>
+   <div class="row"><button id="csv">Download list (CSV)</button></div>
+  </div>
+ </div>
+
+ <div class="pvwrap">
+  <div class="memo" id="memo">
+   <h3 id="m_shop"></h3>
+   <div class="tag" id="m_tag"></div>
+   <div class="tag" id="m_addr"></div>
+   <div class="ttl">Cash Memo / ক্যাশ মেমো</div>
+   <div class="meta"><div>No: <b id="m_no"></b></div><div>Date: <b id="m_dt"></b></div></div>
+   <div class="meta"><span>Name:</span><div class="ln" id="m_cn"></div></div>
+   <div class="meta"><span>Address:</span><div class="ln" id="m_ca"></div><span>Phone:</span><div class="ln" id="m_cph"></div></div>
+   <table>
+    <thead><tr><th style="width:26px">#</th><th>Description</th><th class="r" style="width:42px">Qty</th><th class="r" style="width:62px">Price</th><th class="r" style="width:74px">Amount</th></tr></thead>
+    <tbody id="m_rows"></tbody>
+   </table>
+   <div class="tot" id="m_tot"></div>
+   <div class="words" id="m_words"></div>
+   <div class="note" id="m_note"></div>
+   <div class="sig"><span>Customer</span><span>Authorized signature</span></div>
+  </div>
+ </div>
+</div>
+
+<script>
+(function(){
+ var $=function(i){return document.getElementById(i)};
+ var KEY_SHOP="cm_shop",KEY_LIST="cm_list",KEY_NO="cm_no";
+ function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+ function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+ var items=[{d:"",q:1,p:""}];
+ var list=ld(KEY_LIST,[]);
+ var editingId=null;
+
+ function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+ function num(v){var n=parseFloat(v);return isNaN(n)?0:n}
+ function fmt(n){return n.toLocaleString("en-IN",{minimumFractionDigits:0,maximumFractionDigits:2})}
+ function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+ function nextNo(){var n=ld(KEY_NO,0)+1;return String(n).padStart(4,"0")}
+
+ var ones=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
+ var tens=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+ function two(n){return n<20?ones[n]:tens[Math.floor(n/10)]+(n%10?" "+ones[n%10]:"")}
+ function words(n){
+  n=Math.floor(n);if(n===0)return"Zero";
+  var p=[],c=Math.floor(n/10000000);n%=10000000;
+  var l=Math.floor(n/100000);n%=100000;
+  var t=Math.floor(n/1000);n%=1000;
+  var h=Math.floor(n/100);n%=100;
+  if(c)p.push(words(c)+" Crore");if(l)p.push(two(l)+" Lakh");if(t)p.push(two(t)+" Thousand");
+  if(h)p.push(ones[h]+" Hundred");if(n)p.push(two(n));
+  return p.join(" ");
+ }
+ function calc(){
+  var sub=0;items.forEach(function(i){sub+=num(i.q)*num(i.p)});
+  var disc=Math.min(num($("disc").value),sub);
+  var total=sub-disc;
+  var paidRaw=$("paid").value;
+  var paid=paidRaw===""?total:num(paidRaw);
+  return{sub:sub,disc:disc,total:total,paid:paid,due:Math.max(total-paid,0)};
+ }
+ function drawRows(){
+  $("rows").innerHTML=items.map(function(it,i){
+   return '<tr><td><input data-i="'+i+'" data-f="d" value="'+esc(it.d)+'" aria-label="Item '+(i+1)+'"></td>'+
+   '<td><input class="n" data-i="'+i+'" data-f="q" type="number" min="0" step="any" value="'+esc(it.q)+'" aria-label="Quantity"></td>'+
+   '<td><input class="n" data-i="'+i+'" data-f="p" type="number" min="0" step="any" value="'+esc(it.p)+'" aria-label="Price"></td>'+
+   '<td class="amt" id="a'+i+'"></td>'+
+   '<td><button class="x" data-del="'+i+'" aria-label="Remove item">✕</button></td></tr>';
+  }).join("");
+ }
+ function render(){
+  var cur=$("cur").value||"";
+  $("m_shop").textContent=$("shop").value;
+  $("m_tag").textContent=$("tag").value;
+  $("m_addr").textContent=[$("addr").value,$("ph").value&&"Phone: "+$("ph").value].filter(Boolean).join("  |  ");
+  $("m_no").textContent=$("no").value;
+  var d=$("dt").value.split("-");$("m_dt").textContent=d.length===3?d[2]+"/"+d[1]+"/"+d[0]:"";
+  $("m_cn").textContent=$("cn").value;$("m_ca").textContent=$("ca").value;$("m_cph").textContent=$("cph").value;
+  var rows="",k=0;
+  items.forEach(function(it,i){
+   var a=num(it.q)*num(it.p);
+   var cell=$("a"+i);if(cell)cell.textContent=a?fmt(a):"";
+   if(it.d||a){k++;rows+="<tr><td>"+k+"</td><td>"+esc(it.d)+'</td><td class="r">'+esc(it.q)+'</td><td class="r">'+(it.p!==""?fmt(num(it.p)):"")+'</td><td class="r">'+(a?fmt(a):"")+"</td></tr>"}
+  });
+  for(var f=k;f<8;f++)rows+="<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>";
+  $("m_rows").innerHTML=rows;
+  var c=calc(),t='<div><span>Subtotal</span><span>'+cur+' '+fmt(c.sub)+'</span></div>';
+  if(c.disc)t+='<div><span>Discount</span><span>− '+cur+' '+fmt(c.disc)+'</span></div>';
+  t+='<div class="b"><span>Total</span><span>'+cur+' '+fmt(c.total)+'</span></div>';
+  t+='<div><span>Paid</span><span>'+cur+' '+fmt(c.paid)+'</span></div>';
+  if(c.due)t+='<div><span>Due</span><span>'+cur+' '+fmt(c.due)+'</span></div>';
+  $("m_tot").innerHTML=t;
+  $("m_words").textContent=c.total>0?"In words: Taka "+words(c.total)+" Only.":"";
+  $("m_note").textContent=$("note").value;
+ }
+ function drawHist(){
+  var h=$("hist");
+  if(!list.length){h.innerHTML='<small>No saved memos yet. Press “Save memo” to keep a copy here.</small>';return}
+  h.innerHTML=list.slice().reverse().map(function(m){
+   return '<div><span><b>#'+esc(m.no)+'</b> '+esc(m.cn||"Walk-in customer")+'<br><small>'+esc(m.dt)+' · '+esc(m.total)+'</small></span><span><button data-open="'+m.id+'">Open</button> <button class="x" data-rm="'+m.id+'" aria-label="Delete memo">✕</button></span></div>';
+  }).join("");
+ }
+ function snapshot(){
+  var c=calc();
+  return{id:editingId||String(Date.now()),no:$("no").value,dt:$("dt").value,cn:$("cn").value,ca:$("ca").value,cph:$("cph").value,
+   items:items,disc:$("disc").value,paid:$("paid").value,note:$("note").value,total:fmt(c.total)};
+ }
+ function load(m){
+  editingId=m.id;$("no").value=m.no;$("dt").value=m.dt;$("cn").value=m.cn;$("ca").value=m.ca;$("cph").value=m.cph;
+  items=JSON.parse(JSON.stringify(m.items));$("disc").value=m.disc;$("paid").value=m.paid;$("note").value=m.note;
+  drawRows();render();window.scrollTo(0,0);
+ }
+ function fresh(){
+  editingId=null;items=[{d:"",q:1,p:""}];
+  ["cn","ca","cph"].forEach(function(i){$(i).value=""});
+  $("disc").value=0;$("paid").value="";$("dt").value=today();$("no").value=nextNo();
+  drawRows();render();
+ }
+
+ var s=ld(KEY_SHOP,null);
+ if(s){["shop","tag","addr","ph"].forEach(function(i){if(s[i]!=null)$(i).value=s[i]})}
+ $("saveShop").onclick=function(){sv(KEY_SHOP,{shop:$("shop").value,tag:$("tag").value,addr:$("addr").value,ph:$("ph").value});$("saveShop").textContent="Shop details saved";setTimeout(function(){$("saveShop").textContent="Save shop details"},1500)};
+
+ document.addEventListener("input",function(e){
+  var t=e.target;
+  if(t.dataset&&t.dataset.f){items[+t.dataset.i][t.dataset.f]=t.value}
+  render();
+ });
+ document.addEventListener("click",function(e){
+  var t=e.target;
+  if(t.dataset.del!==undefined){items.splice(+t.dataset.del,1);if(!items.length)items.push({d:"",q:1,p:""});drawRows();render()}
+  if(t.dataset.open){var m=list.filter(function(x){return x.id===t.dataset.open})[0];if(m)load(m)}
+  if(t.dataset.rm){list=list.filter(function(x){return x.id!==t.dataset.rm});sv(KEY_LIST,list);drawHist()}
+ });
+ $("add").onclick=function(){items.push({d:"",q:1,p:""});drawRows();render();var r=$("rows").querySelectorAll("tr");r[r.length-1].querySelector("input").focus()};
+ $("save").onclick=function(){
+  var m=snapshot(),i=list.findIndex(function(x){return x.id===m.id});
+  if(i>=0)list[i]=m;else{list.push(m);editingId=m.id;var n=parseInt(m.no,10);if(!isNaN(n)&&n>ld(KEY_NO,0))sv(KEY_NO,n)}
+  sv(KEY_LIST,list);drawHist();$("save").textContent="Saved";setTimeout(function(){$("save").textContent="Save memo"},1200);
+ };
+ $("new").onclick=fresh;
+ $("print").onclick=function(){window.print()};
+ $("csv").onclick=function(){
+  var rows=[["No","Date","Customer","Phone","Total"]].concat(list.map(function(m){return[m.no,m.dt,m.cn,m.cph,m.total]}));
+  var txt=rows.map(function(r){return r.map(function(c){return'"'+String(c==null?"":c).replace(/"/g,'""')+'"'}).join(",")}).join("\n");
+  var a=document.createElement("a");a.href="data:text/csv;charset=utf-8,"+encodeURIComponent("\ufeff"+txt);a.download="cash-memos.csv";a.click();
+ };
+ fresh();drawHist();
+})();
+</script>
+</body>
+</html>
